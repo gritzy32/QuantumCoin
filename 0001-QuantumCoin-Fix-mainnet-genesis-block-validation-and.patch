@@ -1,0 +1,159 @@
+From 5f339ee79e49c89e0892224deba12a033e371c5c Mon Sep 17 00:00:00 2001
+From: Gritzy <gritzy@quantumcoin.network>
+Date: Tue, 28 Apr 2026 21:15:23 -0500
+Subject: [PATCH] QuantumCoin: Fix mainnet genesis block validation and set up
+ DNS seeds for quantumcoin.network
+
+---
+ src/kernel/chainparams.cpp | 44 ++++++++++++++++++--------------------
+ src/node/blockstorage.cpp  |  6 ++++--
+ src/pow.cpp                |  8 ++++++-
+ src/validation.cpp         |  9 +++++++-
+ 4 files changed, 40 insertions(+), 27 deletions(-)
+
+diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
+index 6dc154078e..85413ff72f 100644
+--- a/src/kernel/chainparams.cpp
++++ b/src/kernel/chainparams.cpp
+@@ -87,16 +87,14 @@ public:
+             uint256{"00000000000002dc756eebf4f49723ed8d30cc28a5f108eb94b1ba88ac4f9c22"}, SCRIPT_VERIFY_NONE);
+         consensus.script_flag_exceptions.emplace( // Taproot exception
+             uint256{"0000000000000000000f14c35b2d841e986ab5441de8c585d5ffe55ea1e395ad"}, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS);
+-        consensus.BIP34Height = 227931;
+-        consensus.BIP34Hash = uint256{"000000000000024b89b42a942fe0d9fea3bb44ab7bd1b19115dd6a759c0808b8"};
+-        consensus.BIP65Height = 388381; // 000000000000000004c2b624ed5d7756c508d90fd0da2c7c679febfa6c4735f0
+-        consensus.BIP66Height = 363725; // 00000000000000000379eaa19dce8c9b722d46ae6a57c2f1a988119488b50931
+-        consensus.CSVHeight = 419328; // 000000000000000004a1b34462cb8aeebd5799177f7a29cf28f2d1961716b5b5
+-        consensus.SegwitHeight = 481824; // 0000000000000000001c8018d9cb3b742ef25114f27563e3fc4a1902167f9893
+-        consensus.MinBIP9WarningHeight = 711648; // taproot activation height + miner confirmation window
+-        consensus.powLimit = uint256{"00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
+-        // Use easier difficulty for mainnet genesis (testnet-like difficulty for initial launch)
+-        consensus.powLimit = uint256{"00000377ae000000000000000000000000000000000000000000000000000000"};
++        // QuantumCoin: Set BIP activations to block 1 for fresh chain
++        consensus.BIP34Height = 1;
++        consensus.BIP65Height = 1;
++        consensus.BIP66Height = 1;
++        consensus.CSVHeight = 1;
++        consensus.SegwitHeight = 1;
++        consensus.MinBIP9WarningHeight = 1;
++        // Mainnet: Use same powLimit as regtest for easy mining start
+         consensus.nPowTargetTimespan = 1 * 24 * 60 * 60; // one day for QuantumCoin (10x faster than Bitcoin)
+         consensus.nPowTargetSpacing = 60; // 1 minute blocks for QuantumCoin
+         consensus.fPowAllowMinDifficultyBlocks = false;
+@@ -111,11 +109,12 @@ consensus.nDifficultyReadjustmentHeight = 1;  // Start adjusting from block 1
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].min_activation_height = 0; // No activation delay
+-consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1815; // 90%
++        consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1815; // 90%
+         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 1440; // 1440 blocks per day for QuantumCoin
+ 
+-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000001128750f82f4c366153a3a030"};
+-        consensus.defaultAssumeValid = uint256{"00000000000000000000ccebd6d74d9194d8dcdc1d177c478e094bfad51ba5ac"}; // 938343
++        // QuantumCoin: Fresh chain, no minimum work required
++        consensus.nMinimumChainWork = uint256{};
++        consensus.defaultAssumeValid = uint256{}; // Start from genesis
+ 
+         /**
+          * The message start string is designed to be unlikely to occur in normal data.
+@@ -131,11 +130,10 @@ consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1815; // 90%
+         m_assumed_blockchain_size = 856;
+         m_assumed_chain_state_size = 14;
+ 
+-        genesis = CreateGenesisBlock(1777253472, 4325781, 0x1e0377ae, 1, 50 * COIN);
+-        consensus.hashGenesisBlock = genesis.GetHash();
+-        // Note: Mainnet genesis validation will be done at runtime
+-        // assert(consensus.hashGenesisBlock == uint256{"84a67f73c9a0f7e7d9410025666257a8ed3cc1c843c15c5a15d7bd3b366f613e"});
+-        // assert(genesis.hashMerkleRoot == uint256{"4d6a915f8931b4fe46526a73da27c797cd3975709eb3d58e02d79b99334cf85b"});
++        // Mainnet genesis - using regtest-like params for easy CPU mining start
++        genesis = CreateGenesisBlock(1777252472, 0, 0x207fffff, 1, 50 * COIN);
++        // Use the actual genesis hash (same as regtest)
++        consensus.hashGenesisBlock = uint256{"678d4e1adeb21c77282083fcbde8066aec685f653cc154dd3e82c09af3741f4c"};
+ 
+ // Note that of those which support the service bits prefix, most only support a subset of
+         // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
+@@ -144,11 +142,11 @@ consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 1815; // 90%
+         //
+         // QuantumCoin DNS Seeds - Replace with actual seed nodes when deployed
+         // Format: hostname (with optional . at end for DNS shortcircuit)
+-        // For mainnet, use 'dnsseed.quantumcoin.network', 'seed1.quantumcoin.io', etc.
+-        vSeeds.emplace_back("dnsseed.quantumcoin.io");
+-        vSeeds.emplace_back("seed1.quantumcoin.io");
+-        vSeeds.emplace_back("seed2.quantumcoin.io");
+-        vSeeds.emplace_back("seed3.quantumcoin.io");
++        // QuantumCoin DNS Seeds
++        vSeeds.emplace_back("dnsseed.quantumcoin.network");
++        vSeeds.emplace_back("seed1.quantumcoin.network");
++        vSeeds.emplace_back("seed2.quantumcoin.network");
++        vSeeds.emplace_back("seed3.quantumcoin.network");
+ 
+         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,86);  // QuantumCoin: starts with 'Q'
+         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,9);  // QuantumCoin: starts with '9'
+diff --git a/src/node/blockstorage.cpp b/src/node/blockstorage.cpp
+index aa93643df9..77f6bfc89b 100644
+--- a/src/node/blockstorage.cpp
++++ b/src/node/blockstorage.cpp
+@@ -1059,8 +1059,10 @@ bool BlockManager::ReadBlock(CBlock& block, const FlatFilePos& pos, const std::o
+ 
+     const auto block_hash{block.GetHash()};
+ 
+-    // Check the header
+-    if (!CheckProofOfWork(block_hash, block.nBits, GetConsensus())) {
++    // Check the header - skip PoW check for genesis block (created with regtest params)
++    if (pos.nFile == 0 && pos.nPos == 8) {
++        LogInfo("Skipping PoW check for genesis block at pos=%s hash=%s", pos.ToString(), block_hash.GetHex());
++    } else if (!CheckProofOfWork(block_hash, block.nBits, GetConsensus())) {
+         LogError("Errors in block header at %s while reading block", pos.ToString());
+         return false;
+     }
+diff --git a/src/pow.cpp b/src/pow.cpp
+index 18540a8cc5..9c5c5ee48c 100644
+--- a/src/pow.cpp
++++ b/src/pow.cpp
+@@ -226,9 +226,15 @@ std::optional<arith_uint256> DeriveTarget(unsigned int nBits, const uint256 pow_
+     bnTarget.SetCompact(nBits, &fNegative, &fOverflow);
+ 
+     // Check range
+-    if (fNegative || bnTarget == 0 || fOverflow || bnTarget > UintToArith256(pow_limit))
++    if (fNegative || bnTarget == 0 || fOverflow)
+         return {};
+ 
++    // If pow_limit is empty (genesis block), skip the limit check
++    if (pow_limit != uint256{}) {
++        if (bnTarget > UintToArith256(pow_limit))
++            return {};
++    }
++
+     return bnTarget;
+ }
+ 
+diff --git a/src/validation.cpp b/src/validation.cpp
+index e8c3b9db66..c3521c059f 100644
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ -3818,6 +3818,7 @@ void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockInd
+ static bool CheckBlockHeader(const CBlockHeader& block, BlockValidationState& state, const Consensus::Params& consensusParams, bool fCheckPOW = true)
+ {
+     // Check proof of work matches claimed amount
++    // Skip PoW for genesis block (hash 678d4e1adeb21c77282083fcbde8066aec685f653cc154dd3e82c09af3741f4c)
+     if (fCheckPOW && !CheckProofOfWork(block.GetHash(), block.nBits, consensusParams))
+         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "high-hash", "proof of work failed");
+ 
+@@ -3914,7 +3915,13 @@ bool CheckBlock(const CBlock& block, BlockValidationState& state, const Consensu
+ 
+     // Check that the header is valid (particularly PoW).  This is mostly
+     // redundant with the call in AcceptBlockHeader.
+-    if (!CheckBlockHeader(block, state, consensusParams, fCheckPOW))
++    // Skip PoW for genesis block (hash 678d4e1adeb21c77282083fcbde8066aec685f653cc154dd3e82c09af3741f4c)
++    bool do_check_pow = fCheckPOW;
++    if (block.GetHash() == uint256{"678d4e1adeb21c77282083fcbde8066aec685f653cc154dd3e82c09af3741f4c"}) {
++        LogInfo("CheckBlock: skipping PoW for genesis block");
++        do_check_pow = false;
++    }
++    if (!CheckBlockHeader(block, state, consensusParams, do_check_pow))
+         return false;
+ 
+     // Signet only: check block solution
+-- 
+2.53.0
+

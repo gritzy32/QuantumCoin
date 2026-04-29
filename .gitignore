@@ -1,0 +1,28 @@
+# Large binaries
+quantumcoind-mainnet-x86_64
+quantumcoin-repo.bundle
+
+# Build directories
+QuantumCoin/build/
+QuantumCoin/_build/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Seeder generated files
+dnsseed.dat
+dnsseed.dump
+dnsstats.log

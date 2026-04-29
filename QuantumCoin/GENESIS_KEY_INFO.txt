@@ -1,0 +1,47 @@
+# QuantumCoin Genesis Key Information
+
+## Genesis Public Key
+```
+047a7e582978574c0e4e171757d34d128c92f6418164fd13a9104044a8c24804348da44d0875d7355de39e57cc17cf531af2614fffd76c1ece788b3a
+```
+
+## Private Key (WIF Format)
+**WARNING: NEVER SHARE THIS KEY**
+
+```
+Generated and saved to: genesis_privkey.pem
+```
+
+The private key in HEX format:
+```
+ecd78b47cafcb25eae6ba53e4949894d52a50290b59f842ef85e7f312083aa9a
+```
+
+## IMPORTANT SECURITY NOTICE
+
+⚠️ **KEEP YOUR PRIVATE KEY SECURE** ⚠️
+
+This private key controls the genesis block reward (50 QTC). Anyone who has this key can spend those coins.
+
+### Recommended Security Steps:
+1. Store `genesis_privkey.pem` on an encrypted USB drive
+2. Never store it on internet-connected computers
+3. Consider printing a paper wallet
+4. Use a hardware wallet for day-to-day operations
+
+## Usage
+
+The public key is hardcoded in `src/kernel/chainparams.cpp` and is used to create the genesis block's coinbase transaction.
+
+To verify ownership:
+```bash
+# Check the genesis block coinbase
+./quantumcoin-cli getblock 0
+```
+
+## Genesis Block Status
+
+- **Timestamp**: "QuantumCoin Launches: First Block Mined in Historic Moment for Crypto"
+- **Block Time**: Mined at runtime
+- **Reward**: 50 QTC (unspendable without private key)
+- **Status**: Requires mining to get valid hash
